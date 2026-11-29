@@ -21,7 +21,14 @@ export interface AppTheme {
   colors: ThemeColors;
   fonts: ThemeFonts;
   isDark?: boolean;
+  family?: 'blossom';
 }
+
+const blossomFonts: ThemeFonts = {
+  heading: 'Georgia, serif',
+  body: 'Georgia, serif',
+  code: 'JetBrains Mono, monospace',
+};
 
 export const THEME_PRESETS: AppTheme[] = [
   {
@@ -270,6 +277,37 @@ export const THEME_PRESETS: AppTheme[] = [
       body: 'Inter, sans-serif',
       code: 'Fira Code, monospace',
     }
+  },
+  {
+    name: 'Blossom Light',
+    family: 'blossom',
+    fonts: blossomFonts,
+    colors: {
+      primary: '#a13e67',
+      secondary: '#745466',
+      background: '#fff8f8',
+      text: '#3e2935',
+      codeBackground: '#faedf2',
+      heading: '#672c4c',
+      border: '#e7bbcc',
+      codeBlockDark: '#32222f',
+    },
+  },
+  {
+    name: 'Blossom Dark',
+    family: 'blossom',
+    isDark: true,
+    fonts: blossomFonts,
+    colors: {
+      primary: '#ffa6c7',
+      secondary: '#d3a8bb',
+      background: '#241922',
+      text: '#f6e6ee',
+      codeBackground: '#32222f',
+      heading: '#ffd0e0',
+      border: '#694455',
+      codeBlockDark: '#2c1e2a',
+    },
   },
   {
     name: 'Pixelize', // Pixel paper — grid texture, pixel type, burst corners
