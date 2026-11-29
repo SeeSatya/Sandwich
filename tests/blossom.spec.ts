@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { readFileSync } from 'node:fs';
+import { selectTheme } from './themePicker';
 
 test('Blossom styles both printed palettes and offers standard typography', async ({ page }, testInfo) => {
   await page.route('https://fonts.googleapis.com/**', route => route.fulfill({ contentType: 'text/css', body: '' }));
@@ -8,6 +9,19 @@ test('Blossom styles both printed palettes and offers standard typography', asyn
     await page.route('https://cdn.tailwindcss.com**', route => route.fulfill({ contentType: 'application/javascript', body: tailwind }));
   }
   await page.goto('/');
+  const picker = page.getByRole('button', { name: /^Document theme:/ });
+  await picker.press('ArrowDown');
+  await expect(page.getByRole('option', { name: 'Modern Light', selected: true })).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(page.getByRole('option', { name: 'Material Expressive' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(picker).toBeFocused();
+  await expect(picker).toHaveAttribute('aria-expanded', 'false');
+  await picker.press('Space');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await expect(picker).toHaveAccessibleName('Document theme: Material Expressive');
+
   await page.locator('textarea').fill([
     '# Notes on spring',
     'Petals drift across the path, and spring arrives quietly.',
@@ -22,7 +36,6 @@ test('Blossom styles both printed palettes and offers standard typography', asyn
     '<u>Blossoms scatter across the garden path and gather beneath the trees as spring arrives in the orchard, while the last buds open along the wall and the morning light reaches the branches.</u>',
     'The orchard opens.',
   ].join('\n\n'));
-  const settings = page.locator('[title="Document theme"] select:visible');
   const preview = page.locator('.markdown-pages');
   const pages = preview.locator('.theme-blossom');
   const branches = preview.locator('.blossom-branch');
@@ -33,7 +46,7 @@ test('Blossom styles both printed palettes and offers standard typography', asyn
     ['Light', { paper: '255, 245, 244', pink: '250, 159, 199', keyword: '165, 7, 77', bold: '87, 11, 41' }],
     ['Dark', { paper: '37, 25, 37', pink: '166, 48, 100', keyword: '255, 101, 159', bold: '255, 247, 251' }],
   ] as const) {
-    await settings.selectOption({ label: `Blossom ${mode}` });
+    await selectTheme(page, `Blossom ${mode}`);
     await expect(pages.first()).toHaveCSS('background-color', `rgb(${palette.paper})`);
     await expect(pages).toHaveCount(2);
     await expect(branches).toHaveCount(2);
@@ -77,7 +90,7 @@ test('Blossom styles both printed palettes and offers standard typography', asyn
   expect(await branches.first().innerHTML()).toBe(originalBranch);
   await expect(preview).toContainText('Petals drift across the path, and spring arrives quietly.');
 
-  await settings.selectOption({ label: 'Modern Light' });
+  await selectTheme(page, 'Modern Light');
   await expect(pages).toHaveCount(0);
   await expect(preview.locator('mark')).toHaveCSS('background-color', 'rgb(255, 241, 118)');
 });

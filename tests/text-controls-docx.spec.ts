@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { selectTheme } from './themePicker';
 import { readFileSync } from 'node:fs';
 import { inflateRawSync } from 'node:zlib';
 
@@ -101,7 +102,7 @@ Cover text.
 });
 
 test('Word preserves combined formats and explicit alignment over Academic theme defaults', async ({ page }) => {
-  await page.locator('[title="Document theme"] select').selectOption({ label: 'Academic Report' });
+  await selectTheme(page, 'Academic Report');
   await page.locator('textarea').fill(`[align - center]
 
 # Centered heading

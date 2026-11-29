@@ -3,7 +3,8 @@ import { flushSync } from 'react-dom';
 import { generatePdf } from './services/pdfService';
 import { exportDocx } from './docxExport';
 import MarkdownPreview from './components/MarkdownPreview';
-import { AppTheme, DEFAULT_THEME, THEME_PRESETS } from './types';
+import ThemePicker from './components/ThemePicker';
+import { AppTheme, DEFAULT_THEME } from './types';
 import { getChatGptDiagramPaste } from './diagrams/chatgptClipboard';
 import { waitForDiagramLayout } from './diagrams/readiness';
 import {
@@ -18,7 +19,6 @@ import {
   MinusIcon,
   HashtagIcon,
   ArrowsPointingOutIcon,
-  SwatchIcon,
   CodeBracketIcon,
   WindowIcon,
   SunIcon,
@@ -344,23 +344,11 @@ function App() {
       </label>
       {/* Row 1: theme preset (3 or 4 cols) + accent color (1 col, Material Expressive only) */}
       <div className="grid grid-cols-4 gap-2">
-        <div className={`${theme.name === 'Material Expressive' ? 'col-span-3' : 'col-span-4'} relative`} title="Document theme">
-          <SwatchIcon className="w-3.5 h-3.5 text-docit-text-muted absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-          <select
-            value={theme.name}
-            onChange={(e) => {
-              const selected = THEME_PRESETS.find(t => t.name === e.target.value);
-              if (selected) setTheme(selected);
-            }}
-            className={gridSelect + ' pl-7'}
-          >
-            {THEME_PRESETS.map(t => (
-              <option key={t.name} value={t.name}>{t.name}</option>
-            ))}
-          </select>
+        <div className={theme.name === 'Material Expressive' ? 'col-span-3' : 'col-span-4'}>
+          <ThemePicker theme={theme} onChange={setTheme} />
         </div>
         {theme.name === 'Material Expressive' && (
-          <div className="col-span-1 relative" title="Accent color">
+          <div className="col-span-1 relative self-start" title="Accent color">
             <input
               type="color"
               value={customColor}
