@@ -3,7 +3,8 @@ import { flushSync } from 'react-dom';
 import { generatePdf } from './services/pdfService';
 import { exportDocx } from './docxExport';
 import MarkdownPreview from './components/MarkdownPreview';
-import { AppTheme, DEFAULT_THEME, THEME_PRESETS } from './types';
+import ThemePicker from './components/ThemePicker';
+import { AppTheme, DEFAULT_THEME } from './types';
 import { getChatGptDiagramPaste } from './diagrams/chatgptClipboard';
 import { waitForDiagramLayout } from './diagrams/readiness';
 import {
@@ -18,7 +19,6 @@ import {
   MinusIcon,
   HashtagIcon,
   ArrowsPointingOutIcon,
-  SwatchIcon,
   CodeBracketIcon,
   WindowIcon,
   SunIcon,
@@ -197,7 +197,12 @@ function generateMaterialTheme(baseColor: string): AppTheme {
 function App() {
   const [markdown, setMarkdown] = useState<string>(INITIAL_MARKDOWN);
   const [previewMarkdown, setPreviewMarkdown] = useState<string>(INITIAL_MARKDOWN);
-  const [theme, setTheme] = useState<AppTheme>(DEFAULT_THEME);
+  const [selectedTheme, setTheme] = useState<AppTheme>(DEFAULT_THEME);
+  const [standardBlossomType, setStandardBlossomType] = useState(false);
+  const isBlossom = selectedTheme.family === 'blossom';
+  const theme = useMemo(() => isBlossom && standardBlossomType
+    ? { ...selectedTheme, fonts: DEFAULT_THEME.fonts }
+    : selectedTheme, [isBlossom, selectedTheme, standardBlossomType]);
   const [ignoreHr, setIgnoreHr] = useState<boolean>(true);
   const [wordWrap, setWordWrap] = useState<boolean>(true);
   const [fontSize, setFontSize] = useState<number>(14);
@@ -218,7 +223,7 @@ function App() {
   const [codeWindowStyle, setCodeWindowStyle] = useState<boolean>(true);
   const [codeBlockBorder, setCodeBlockBorder] = useState<boolean>(false);
   const [codeBlockDark, setCodeBlockDark] = useState<boolean>(false); // Default White
-  const [highlightStyle, setHighlightStyle] = useState<string>('oneLight'); // Default to One Light
+  const [highlightStyle, setHighlightStyle] = useState<string>('default');
 
   // Custom Color State
   const [customColor, setCustomColor] = useState<string>('#6750A4');
@@ -339,23 +344,11 @@ function App() {
       </label>
       {/* Row 1: theme preset (3 or 4 cols) + accent color (1 col, Material Expressive only) */}
       <div className="grid grid-cols-4 gap-2">
-        <div className={`${theme.name === 'Material Expressive' ? 'col-span-3' : 'col-span-4'} relative`} title="Document theme">
-          <SwatchIcon className="w-3.5 h-3.5 text-docit-text-muted absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-          <select
-            value={theme.name}
-            onChange={(e) => {
-              const selected = THEME_PRESETS.find(t => t.name === e.target.value);
-              if (selected) setTheme(selected);
-            }}
-            className={gridSelect + ' pl-7'}
-          >
-            {THEME_PRESETS.map(t => (
-              <option key={t.name} value={t.name}>{t.name}</option>
-            ))}
-          </select>
+        <div className={theme.name === 'Material Expressive' ? 'col-span-3' : 'col-span-4'}>
+          <ThemePicker theme={theme} onChange={setTheme} />
         </div>
         {theme.name === 'Material Expressive' && (
-          <div className="col-span-1 relative" title="Accent color">
+          <div className="col-span-1 relative self-start" title="Accent color">
             <input
               type="color"
               value={customColor}
@@ -369,6 +362,20 @@ function App() {
           </div>
         )}
       </div>
+
+      {isBlossom && (
+        <div title="Blossom typography">
+          <select
+            aria-label="Blossom typography"
+            value={standardBlossomType ? 'standard' : 'blossom'}
+            onChange={event => setStandardBlossomType(event.target.value === 'standard')}
+            className={gridSelect}
+          >
+            <option value="blossom">Blossom typography</option>
+            <option value="standard">Standard typography</option>
+          </select>
+        </div>
+      )}
 
       {/* Row 2: font size slider (2 cols) + page margins (2 cols) */}
       <div className="grid grid-cols-4 gap-2">
@@ -444,11 +451,12 @@ function App() {
             <div className="col-span-2 relative" title="Syntax highlight theme">
               <PaintBrushIcon className="w-3.5 h-3.5 text-docit-text-muted absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <select value={highlightStyle} onChange={(e) => setHighlightStyle(e.target.value)} className={gridSelect + ' pl-7 h-10'}>
-                <option value="default">System default</option>
+                <option value="default">{isBlossom ? 'Blossom palette' : 'System default'}</option>
                 <option value="dracula">Dracula</option>
                 <option value="atomDark">Atom Dark</option>
                 <option value="vscDarkPlus">VS Code Dark</option>
                 <option value="oneDark">One Dark</option>
+                <option value="oneLight">One Light</option>
                 <option value="github">GitHub Light</option>
                 <option value="vs">VS Light</option>
               </select>
@@ -720,6 +728,7 @@ function App() {
                   <MarkdownPreview
                     content={previewMarkdown}
                     theme={theme}
+                    standardBlossomType={isBlossom && standardBlossomType}
                     ignoreHr={ignoreHr}
                     fontSize={fontSize}
                     wordWrap={wordWrap}

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { selectTheme } from './themePicker';
 import { readFileSync } from 'node:fs';
 
 const fullDocument = readFileSync(new URL('./fixtures/data-science-toolbox.md', import.meta.url), 'utf8');
@@ -142,9 +143,8 @@ test('theme changes rerender all five diagrams with readable light and dark labe
   test.setTimeout(180_000);
   await page.locator('textarea').fill(fullDocument);
   await ready(page, 5, 60_000);
-  const themeSelector = page.locator('[title="Document theme"] select');
   for (const theme of ['Midnight', 'Modern Light']) {
-    await themeSelector.selectOption({ label: theme });
+    await selectTheme(page, theme);
     await ready(page, 5, 60_000);
     // Wait for pagination to carry the newly themed SVGs as well.
     const expectedColor = theme === 'Midnight' ? 'rgb(248, 250, 252)' : 'rgb(31, 41, 55)';

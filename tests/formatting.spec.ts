@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { selectTheme } from './themePicker';
 import { readFileSync } from 'node:fs';
 import { inflateRawSync } from 'node:zlib';
 
@@ -70,7 +71,7 @@ test('common Markdown stays visibly formatted in paginated preview and print', a
   await page.locator('textarea').fill(formattingDocument);
   await expect(page.locator('.markdown-pages [data-diagram-state="ready"] svg')).toHaveCount(1);
   for (const theme of ['Modern Light', 'Midnight']) {
-    await page.locator('[title="Document theme"] select').selectOption({ label: theme });
+    await selectTheme(page, theme);
     await expect(page.locator('.markdown-pages')).toHaveAttribute('data-pagination-state', 'ready');
     const preview = page.locator('.markdown-pages');
     const bold = preview.locator('strong').filter({ hasText: /^BOLD$/ });

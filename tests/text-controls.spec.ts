@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { selectTheme } from './themePicker';
 import { readFileSync } from 'node:fs';
 
 const showcase = readFileSync(new URL('./fixtures/text-controls.md', import.meta.url), 'utf8');
@@ -62,7 +63,7 @@ test('empty HTML around manual breaks cannot create blank preview or PDF sheets'
 test('one-block text controls preserve Markdown and override all representative themes in print', async ({ page }) => {
   await fill(page, showcase);
   for (const theme of ['Modern Light', 'Midnight', 'Academic Report', 'Pixelize']) {
-    await page.locator('[title="Document theme"] select').selectOption({ label: theme });
+    await selectTheme(page, theme);
     await expect(page.locator('.markdown-pages')).toHaveAttribute('data-pagination-state', 'ready');
     const preview = page.locator('.markdown-pages');
     await expect(preview.locator('h1').first()).toHaveCSS('text-align', 'center');

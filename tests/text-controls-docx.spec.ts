@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { selectTheme } from './themePicker';
 import { readFileSync } from 'node:fs';
 import { inflateRawSync } from 'node:zlib';
 
@@ -101,7 +102,7 @@ Cover text.
 });
 
 test('Word preserves combined formats and explicit alignment over Academic theme defaults', async ({ page }) => {
-  await page.locator('[title="Document theme"] select').selectOption({ label: 'Academic Report' });
+  await selectTheme(page, 'Academic Report');
   await page.locator('textarea').fill(`[align - center]
 
 # Centered heading
@@ -193,7 +194,8 @@ test('Word supports partial highlighting and underlining inside links while lite
 
 test('Word exports the complete chatbot example with its JSON diagram and rendered math', async ({ page }) => {
   test.setTimeout(180_000);
-  const guide = readFileSync(new URL('../documention/chatbot-instructions.md', import.meta.url), 'utf8');
+  const guide = readFileSync(new URL('../documention/chatbot-instructions.md', import.meta.url), 'utf8')
+    .replace(/\r\n/g, '\n');
   const example = guide.split('## Complete example to generate')[1].match(/````markdown\n([\s\S]*?)\n````/)![1];
   await page.locator('textarea').fill(example);
   await expect(page.locator('#markdown-source .diagram-container svg')).toHaveCount(1);

@@ -19,6 +19,7 @@ import {
   vs
 } from 'react-syntax-highlighter/dist/esm/styles/prism';
 import { AppTheme } from '../types';
+import { blossomBranch, blossomStyles, blossomSyntax, rehypeBlossomPunctuation } from './blossom';
 import MermaidDiagram from './MermaidDiagram';
 import ImportedSvgDiagram from './ImportedSvgDiagram';
 import RadModelDiagram from './RadModelDiagram';
@@ -31,6 +32,7 @@ export { preprocessMarkdown } from '../diagrams/preprocessMarkdown';
 interface MarkdownPreviewProps {
   content: string;
   theme: AppTheme;
+  standardBlossomType: boolean;
   ignoreHr: boolean;
   fontSize: number;
   wordWrap: boolean;
@@ -49,6 +51,7 @@ interface MarkdownPreviewProps {
 const MarkdownPreview: React.FC<MarkdownPreviewProps> = ({
   content,
   theme,
+  standardBlossomType,
   ignoreHr,
   fontSize,
   wordWrap,
@@ -89,7 +92,8 @@ const MarkdownPreview: React.FC<MarkdownPreviewProps> = ({
   const pagePaddingRight = theme.name === 'Academic Report' ? '25.4mm' : getHorizontalPadding();
   const pagePaddingBottom = theme.name === 'Academic Report' ? '25.4mm' : getVerticalPadding();
   const pagePaddingLeft = theme.name === 'Academic Report' ? '38.1mm' : getHorizontalPadding();
-  const paginationThemeClass = theme.name === 'Pixelize'
+  const isBlossom = theme.family === 'blossom';
+  const paginationThemeClass = isBlossom ? 'theme-blossom' : theme.name === 'Pixelize'
     ? 'theme-pixelize theme-pixelize-print'
     : theme.name === 'Academic Report'
       ? 'theme-academic'
@@ -110,7 +114,7 @@ const MarkdownPreview: React.FC<MarkdownPreviewProps> = ({
       case 'oneLight': return effectivelyDark ? vscDarkPlus : oneLight;
       case 'github':   return effectivelyDark ? vscDarkPlus : ghcolors;
       case 'vs':       return effectivelyDark ? vscDarkPlus : vs;
-      default: return effectivelyDark ? vscDarkPlus : ghcolors;
+      default: return isBlossom ? blossomSyntax(!!effectivelyDark) : effectivelyDark ? vscDarkPlus : oneLight;
     }
   };
 
@@ -307,7 +311,9 @@ const MarkdownPreview: React.FC<MarkdownPreviewProps> = ({
     };
 
     const addPageDecoration = (page: HTMLElement, pageNum: number) => {
-      if (theme.name === 'Night Sky') {
+      if (isBlossom) {
+        page.appendChild(blossomBranch(pageNum, !!theme.isDark));
+      } else if (theme.name === 'Night Sky') {
         const track = (side: 'left' | 'right') => {
           const host = document.createElement('div');
           host.innerHTML = `<svg class="page-star-track ${side}" viewBox="0 0 40 1000" preserveAspectRatio="xMidYMid slice" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -339,17 +345,21 @@ const MarkdownPreview: React.FC<MarkdownPreviewProps> = ({
         (['tl', 'tr', 'bl', 'br'] as const).forEach(corner => page.appendChild(burst(corner)));
       }
 
-      if (showPageNumbers && pageNum > 1) {
+      if (showPageNumbers && (isBlossom || pageNum > 1)) {
         const pageNumber = document.createElement('div');
         pageNumber.className = 'page-number';
-        pageNumber.textContent = String(pageNum);
-        pageNumber.style.cssText = `position:absolute;bottom:10mm;right:20mm;font-size:12px;opacity:.5;pointer-events:none;color:${theme.colors.text}`;
+        pageNumber.textContent = isBlossom ? String(pageNum).padStart(2, '0') : String(pageNum);
+        const position = isBlossom ? 'bottom:7mm;right:8mm;opacity:1' : 'bottom:10mm;right:20mm;opacity:.5';
+        pageNumber.style.cssText = `position:absolute;${position};font-size:12px;pointer-events:none;color:${theme.colors.text}`;
         page.appendChild(pageNumber);
       }
     };
 
     const waitForStableLayout = async () => {
-      const fontReady = document.fonts?.ready ?? Promise.resolve();
+      const fontReady = source.querySelector('.blossom-punctuation')
+        ? document.fonts.load('1em "Blossom Punctuation"', ',.').catch(() => undefined)
+          .then(() => document.fonts.ready)
+        : document.fonts.ready;
       const images = Array.from(source.querySelectorAll('img'));
       const imageReady = images.map(image => {
         if (image.complete) return image.decode?.().catch(() => undefined) ?? Promise.resolve();
@@ -988,6 +998,8 @@ const MarkdownPreview: React.FC<MarkdownPreviewProps> = ({
   }, [
     content,
     theme,
+    isBlossom,
+    standardBlossomType,
     fontSize,
     paddingSize,
     ignoreHr,
@@ -1039,6 +1051,7 @@ const MarkdownPreview: React.FC<MarkdownPreviewProps> = ({
          /* Pagination Styles */
          /* Pagination Styles */
           .page {
+            --blossom-top-margin: ${pagePaddingTop};
             width: 210mm;
             height: 297mm;
             padding: ${pagePaddingTop} ${pagePaddingRight} ${pagePaddingBottom} ${pagePaddingLeft};
@@ -1353,8 +1366,8 @@ const MarkdownPreview: React.FC<MarkdownPreviewProps> = ({
           .page [data-md-pagebreak] { display: none; }
           .page.page mark:not(.html-render-block *, .mermaid-container *),
           .page.page mark :is(a, strong, em, del, u, code):not(.html-render-block *, .mermaid-container *) {
-            background-color: #fff176 !important;
-            color: #111827 !important;
+            background-color: ${isBlossom ? theme.isDark ? '#a63064' : '#fa9fc7' : '#fff176'} !important;
+            color: ${isBlossom ? theme.isDark ? '#fff7fb' : '#4b0e28' : '#111827'} !important;
             -webkit-print-color-adjust: exact !important;
             print-color-adjust: exact !important;
           }
@@ -1466,10 +1479,11 @@ const MarkdownPreview: React.FC<MarkdownPreviewProps> = ({
              page-break-after: auto !important;
              break-after: auto !important;
            }
-           .page-number {
+           .page:not(.theme-blossom) .page-number {
              display: none !important;
            }
         }
+        ${isBlossom ? blossomStyles(theme) : ''}
       `}</style>
 
       <div className="w-full h-full flex flex-col items-center print:min-h-screen print:overflow-visible">
@@ -1477,7 +1491,7 @@ const MarkdownPreview: React.FC<MarkdownPreviewProps> = ({
           <div ref={sourceRef} id="markdown-source" className="page-content markdown-source">
             <ReactMarkdown
             remarkPlugins={[remarkGfm, remarkMath, remarkTextControls, remarkBreaks]}
-            rehypePlugins={[rehypeRaw, rehypeKatex]}
+            rehypePlugins={[rehypeRaw, rehypeKatex, ...(isBlossom && !standardBlossomType ? [rehypeBlossomPunctuation] : [])]}
             components={{
               pre: ({ children }) => <div>{React.Children.map(children, child =>
                 React.isValidElement(child) ? React.cloneElement(child as React.ReactElement<any>, { inline: false }) : child
@@ -1553,17 +1567,27 @@ const MarkdownPreview: React.FC<MarkdownPreviewProps> = ({
                 const headerBg = activeBg;
                 const headerBorder = codeBlockDark ? 'rgba(255,255,255,0.1)' : (theme.colors.border || '#e5e7eb');
                 const headerText = codeBlockDark ? 'rgba(255,255,255,0.6)' : theme.colors.secondary;
-                const codeTextColor = effectivelyDark ? '#e2e8f0' : theme.colors.text;
+
+                const windowDots = (
+                  <div className="code-window-dots flex space-x-1.5" aria-hidden="true">
+                    <div className="w-2.5 h-2.5 rounded-full bg-[#ff5f56]"></div>
+                    <div className="w-2.5 h-2.5 rounded-full bg-[#ffbd2e]"></div>
+                    <div className="w-2.5 h-2.5 rounded-full bg-[#27c93f]"></div>
+                  </div>
+                );
+                const blossomLanguage = /^(js|jsx)$/.test(language) ? 'JavaScript'
+                  : /^(ts|tsx)$/.test(language) ? 'TypeScript' : language;
 
                 return (
                   <div className="code-block-wrapper shadow-sm print:shadow-none">
-                    {codeWindowStyle ? (
+                    {isBlossom ? (
+                      <div className="blossom-code-header select-none" style={{ backgroundColor: headerBg }}>
+                        <span className="blossom-language">{blossomLanguage}</span>
+                        {codeWindowStyle && windowDots}
+                      </div>
+                    ) : codeWindowStyle ? (
                       <div className="flex items-center justify-between px-4 py-2 select-none" style={{ backgroundColor: headerBg, borderBottom: `1px solid ${headerBorder}` }}>
-                        <div className="flex space-x-1.5">
-                          <div className="w-2.5 h-2.5 rounded-full bg-[#ff5f56]"></div>
-                          <div className="w-2.5 h-2.5 rounded-full bg-[#ffbd2e]"></div>
-                          <div className="w-2.5 h-2.5 rounded-full bg-[#27c93f]"></div>
-                        </div>
+                        {windowDots}
                         <span className="text-[10px] font-bold uppercase tracking-widest" style={{ color: headerText }}>{language}</span>
                       </div>
                     ) : (
@@ -1587,8 +1611,8 @@ const MarkdownPreview: React.FC<MarkdownPreviewProps> = ({
                       customStyle={{
                         backgroundColor: activeBg,
                         margin: 0,
-                        padding: '1.25em',
-                        fontSize: '0.85em',
+                        padding: isBlossom ? '.65em 1em 1em' : '1.25em',
+                        fontSize: isBlossom ? '.96em' : '0.85em',
                         fontFamily: codeFont,
                         border: 'none',
                         fontWeight: '400',
