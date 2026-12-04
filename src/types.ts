@@ -46,7 +46,7 @@ export const THEME_PRESETS: AppTheme[] = [
     },
     fonts: {
       heading: 'Inter, sans-serif',
-      body: 'Inter, sans-serif',
+      body: 'Calibri, Inter, sans-serif',
       code: 'JetBrains Mono, monospace', // Cleaner look matching the screenshot
     }
   },
